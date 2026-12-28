@@ -1,0 +1,35 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "fvg-signal-lab"
+version = "0.1.0.dev0"
+description = "Turns FVG and IFVG trading rules into tested signals, configs and backtest runs"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "backtest-engine-cpp @ git+https://github.com/ruhanpandit/backtest-engine-cpp.git@v0.2.0",
+    "futures-data-store @ git+https://github.com/ruhanpandit/futures-data-store.git@v0.2.1",
+    "numpy>=1.26",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "ruff>=0.4",
+]
+
+# Hatchling rejects git+https dependencies unless this is on.
+[tool.hatch.metadata]
+allow-direct-references = true
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/fvg_signal_lab"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 99
