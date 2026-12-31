@@ -8,7 +8,7 @@ import pandas as pd
 import pytest
 
 from fvg_signal_lab.config import load_config
-from fvg_signal_lab.orders import build_orders, select_signals, snap
+from fvg_signal_lab.orders import build_orders, in_window, snap
 from fvg_signal_lab.signals import SIGNAL_DTYPE
 
 CONFIG = load_config(Path(__file__).parents[1] / "configs" / "mes_fvg.yaml")
@@ -51,17 +51,11 @@ def test_window_is_in_new_york_time(day):
     minutes = ["09:29", "09:30", "10:59", "11:00"]
     ts = [pd.Timestamp(f"{day} {m}", tz="America/New_York").value for m in minutes]
     signals = np.array([(i, 1, 0, 100.0, 103.0) for i in range(4)], dtype=SIGNAL_DTYPE)
-    kept = select_signals({"ts_ns": np.array(ts)}, signals, CONFIG)
+    kept = in_window({"ts_ns": np.array(ts)}, signals, CONFIG)
     assert kept["bar"].tolist() == [1, 2]
-
-
-def test_minimum_gap_is_inclusive():
-    signals = np.array([(0, 1, 0, 100.0, 102.0), (0, 1, 0, 100.0, 101.75)], dtype=SIGNAL_DTYPE)
-    ts = pd.Timestamp("2026-12-21 10:00", tz="America/New_York").value
-    assert select_signals({"ts_ns": np.array([ts])}, signals, CONFIG)["top"].tolist() == [102.0]
 
 
 def test_no_signals():
     empty = np.empty(0, dtype=SIGNAL_DTYPE)
     bars = {"ts_ns": np.empty(0, dtype=np.int64), "close": np.empty(0)}
-    assert len(build_orders(bars, select_signals(bars, empty, CONFIG), CONFIG)) == 0
+    assert len(build_orders(bars, in_window(bars, empty, CONFIG), CONFIG)) == 0

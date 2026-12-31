@@ -21,14 +21,13 @@ def snap(price: np.ndarray, direction: np.ndarray) -> np.ndarray:
     return direction * np.ceil(ticks) * TICK_SIZE
 
 
-def select_signals(
+def in_window(
     bars: dict[str, np.ndarray], signals: np.ndarray, config: StrategyConfig
 ) -> np.ndarray:
-    """Keep signals inside the ET window whose gap is large enough."""
+    """Keep signals whose candle opens inside the ET window."""
     opens = pd.to_datetime(bars["ts_ns"][signals["bar"]], utc=True).tz_convert("America/New_York")
     time = np.asarray(opens.strftime("%H:%M"), dtype=str)
-    in_window = (time >= config.window_start) & (time < config.window_end)
-    return signals[in_window & (signals["top"] - signals["bottom"] >= config.min_gap_points)]
+    return signals[(time >= config.window_start) & (time < config.window_end)]
 
 
 def build_orders(
