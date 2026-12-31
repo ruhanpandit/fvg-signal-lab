@@ -1,6 +1,16 @@
 # fvg-signal-lab
 
-Turns fair value gap (FVG) and inverse FVG (IFVG) trading rules into tested signals, YAML strategy configs and backtest runs.
+fvg-signal-lab backtests fair value gap (FVG) and inverse FVG (IFVG) strategies on historical futures data. It signals a trade when price trades into a gap and then closes back out in the trade's direction, or, for an IFVG, when a candle closes through the gap.
+
+I wrote precise rules for what counts as a gap and labeled 83 gaps by hand from charts before writing the detector. Its first run found 82 of them, plus 9 I had missed. A separate test cuts the data off after every bar and confirms that no earlier signal changes.
+
+In this simplified form, the strategy I trade did not beat its costs from 2019 to 2024. The rules leave out much of how I trade: higher-timeframe context, swing highs and lows, and judgment about which setups to skip.
+
+```
+futures-data-store     detect.py      signals.py       orders.py          backtest-engine-cpp   position.py
+one-minute bars   ->   every gap  ->  entry signals -> stop, target,  ->  fills and P&L     ->  one position,
+                                                       contracts                                daily limit
+```
 
 ## Install
 
@@ -10,7 +20,28 @@ Needs Python 3.11+ and a C++20 compiler (MSVC on Windows, GCC on Linux), because
 python -m pip install -e ".[dev]"
 ```
 
-Real-data tests need `EDGE_LAB_DATA_DIR` to point at a futures-data-store data folder. They skip without it.
+Runs and real-data tests need `EDGE_LAB_DATA_DIR` to point at a futures-data-store data folder. The tests skip without it.
+
+## Usage
+
+```
+fvg-lab run configs/mes_fvg.yaml
+```
+
+Six years of one-minute bars take about 4 seconds. Results go to `runs/<config hash>/`:
+
+| File | Contents |
+|---|---|
+| `setups.csv` | Every setup, with its signal time, gap bounds, stop, target, size and status |
+| `trades.csv` | The trades that were kept, with fills and P&L |
+| `config.yaml` | The validated settings; running this file again gives the same folder and results |
+| `meta.json` | Package versions and data range. Written last, so its presence means the run finished |
+
+A setup's status is `kept`, `overlap` (a trade was still open), `daily_limit`, `stop_too_wide` (one contract risks more than `risk_dollars`) or `not_filled`.
+
+The hash covers the validated settings, so key order, comments and `2` versus `2.0` do not change it. It does not cover code versions: anything that caches by hash should also compare `versions` in `meta.json`.
+
+[configs/mes_fvg.yaml](configs/mes_fvg.yaml) lists every setting. An invalid config reports all of its problems at once.
 
 ## Definitions
 
@@ -48,3 +79,39 @@ No signal uses a bar after its own close, and its order can first fill on the ne
 - **Stops are 2 ticks past the far edge.** Live, I use the next swing point beyond that edge.
 - **Higher-timeframe gaps are left out.** I also use 1-hour and 4-hour gaps from overnight. They need their own lifespan, so this version covers one-minute gaps only.
 - **Displacement is not a filter.** A strong candle 2 makes me trust a gap more, but I do not rule out a trade without one.
+
+## How it is checked
+
+| Check | What it shows |
+|---|---|
+| 83 hand labels on 5 sessions, 09:30 to 11:00 ET | On the first run, 82 matched on time and direction. The other is a 1-tick difference between data feeds. 9 gaps I had missed were confirmed on the chart and added. See [tests/data/README.md](tests/data/README.md). |
+| Lookahead | Cutting the data after any bar leaves every earlier gap and signal unchanged, on a full day of ES bars and on random bars. |
+| Plain-loop reference | The vectorized signals equal a slow version that follows the rules one candle at a time. |
+| Worked examples | Signals, stop, target, size, overlap rules and P&L match cases computed by hand. |
+
+CI runs the synthetic tests on Linux and Windows. The hand-label test needs market data, so it runs only where that data is available.
+
+```
+python -m pytest
+```
+
+## Results
+
+Shipped configs on MES, 2019-01-01 to 2024-12-30: $200 risk, 1.5R target, one trade per day.
+
+| | FVG | IFVG |
+|---|---|---|
+| Trades | 1,023 | 849 |
+| Winners | 40.5% | 36.9% |
+| Commission | $10,598 | $8,867 |
+| Net P&L | -$24,160 | -$35,987 |
+
+A 1.5R target needs about 40% winners to break even before costs. The settings come from how I trade and were not tuned on this data.
+
+## Limitations
+
+- **One position at a time is applied after the engine runs.** The engine treats orders as independent, so the position layer drops overlapping trades afterward, in entry order. If two gaps signal on the same candle, the older one goes first.
+- **Losses can exceed `risk_dollars`.** Size is based on the signal close, before slippage and commission.
+- **MES trades use ES bars.** The two can differ by a tick.
+- **Hand labels cover December 2026 only.** They are all in winter time; a synthetic test covers daylight saving time.
+- **The results are one backtest.** They have no confidence intervals or out-of-sample test yet.

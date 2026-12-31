@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "fvg-signal-lab"
-version = "0.1.0.dev0"
+version = "0.1.0"
 description = "Turns FVG and IFVG trading rules into tested signals, configs and backtest runs"
 readme = "README.md"
 requires-python = ">=3.11"
