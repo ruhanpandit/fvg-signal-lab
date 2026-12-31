@@ -1,0 +1,16 @@
+# One-minute FVG: buy or sell when a gap holds, New York open.
+contract: MES                # bars come from ES
+start_date: 2019-01-01
+end_date: 2024-12-30
+
+setup: fvg
+min_gap_points: 2.0
+signal_life_minutes: 20      # counted from candle 3
+window_start: "09:30"        # ET, when the signal candle opens
+window_end: "11:00"          # not included, so the last signal candle is 10:59
+
+stop_buffer_ticks: 2         # past the gap's far edge
+target_r: 1.5
+risk_dollars: 200            # sets the number of contracts
+max_trades_per_day: 1
+commission_per_side: 0.62    # dollars per contract

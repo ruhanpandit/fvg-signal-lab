@@ -12,6 +12,8 @@ dependencies = [
     "backtest-engine-cpp @ git+https://github.com/ruhanpandit/backtest-engine-cpp.git@v0.2.0",
     "futures-data-store @ git+https://github.com/ruhanpandit/futures-data-store.git@v0.2.1",
     "numpy>=1.26",
+    "pandas>=2.1",
+    "pyyaml>=6.0",
 ]
 
 [project.optional-dependencies]

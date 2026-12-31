@@ -33,7 +33,18 @@ The **far edge** is the side price reaches last: the bottom of a bullish gap, th
 
 No signal uses a bar after its own close, and its order can first fill on the next bar.
 
+## Orders
+
+| Step | Rule | Why |
+|---|---|---|
+| Stop | `stop_buffer_ticks` past the far edge for the trade: below the gap for a buy, above it for a sell. Rounded away from entry. | The stop is never inside the gap. Rounding toward entry would shrink the risk without saying so. |
+| Risk | Signal close to stop | The size must be chosen before the next bar opens, so the fill is not known yet. |
+| Target | `target_r` times the risk. Rounded away from entry. | It is harder to reach, and never pays less than the R asked for. |
+| Contracts | As many as fit in `risk_dollars`, rounded down. Zero means no trade. | The dollar risk is a limit. Slippage and commission can still push a loss slightly past it. |
+
 ### Where this differs from my trading
 
+- **Targets are a fixed multiple of risk.** Live, I pick a chart level between 1R and 2R. The configs use 1.5R.
+- **Stops are 2 ticks past the far edge.** Live, I use the next swing point beyond that edge.
 - **Higher-timeframe gaps are left out.** I also use 1-hour and 4-hour gaps from overnight. They need their own lifespan, so this version covers one-minute gaps only.
 - **Displacement is not a filter.** A strong candle 2 makes me trust a gap more, but I do not rule out a trade without one.
